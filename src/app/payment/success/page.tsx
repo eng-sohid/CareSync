@@ -6,13 +6,14 @@ import { api } from "@/lib/axios";
 
 function Result() {
   const sessionId = useSearchParams().get("session_id");
-  const [state, setState] = useState<"loading" | "paid" | "failed">("loading");
+  const [state, setState] = useState<"loading" | "paid" | "failed">(
+    sessionId ? "loading" : "failed"
+  );
   const called = useRef(false);
 
   useEffect(() => {
-    if (called.current) return;
+    if (called.current || !sessionId) return;
     called.current = true;
-    if (!sessionId) return setState("failed");
     api
       .post("/api/payment/confirm", { sessionId })
       .then((r) => setState(r.data.status === "paid" ? "paid" : "failed"))

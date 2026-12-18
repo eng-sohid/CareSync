@@ -21,7 +21,8 @@ export default function ProfileForm() {
       { method: "POST", body },
     );
     const json = await res.json();
-    if (!res.ok || !json.data?.url) throw new Error("Image upload failed");
+    if (!res.ok || !json.data?.url)
+      throw new Error(json.error?.message ?? "Image upload failed");
     return json.data.url as string;
   }
 
@@ -43,8 +44,10 @@ export default function ProfileForm() {
       });
       if (error) throw new Error(error.message);
       toast.success("Profile updated");
-    } catch (err: any) {
-      toast.error(err.message ?? "Could not update profile");
+    } catch (err: unknown) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not update profile",
+      );
     } finally {
       setSaving(false);
     }

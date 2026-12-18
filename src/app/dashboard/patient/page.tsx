@@ -2,8 +2,9 @@
 import { useState } from "react";
 import AppointmentList from "@/components/appointments/AppointmentList";
 import PaymentHistory from "@/components/patient/PaymentHistory";
+import SavedSpecialists from "@/components/patient/SavedSpecialists";
 
-const tabs = ["Appointments", "Payments"];
+const tabs = ["Appointments", "Payments", "Saved"];
 
 export default function Page() {
   const [tab, setTab] = useState("Appointments");
@@ -20,7 +21,9 @@ export default function Page() {
           </button>
         ))}
       </div>
-      {tab === "Appointments" ? <AppointmentList /> : <PaymentHistory />}
+      {tab === "Appointments" && <AppointmentList />}
+      {tab === "Payments" && <PaymentHistory />}
+      {tab === "Saved" && <SavedSpecialists />}
     </section>
   );
 }

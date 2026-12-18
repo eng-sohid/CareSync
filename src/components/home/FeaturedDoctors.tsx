@@ -1,4 +1,5 @@
 import Link from "next/link";
+import WishlistButton from "@/components/doctors/WishlistButton";
 
 type Doctor = {
   _id: string;
@@ -33,7 +34,10 @@ export default async function FeaturedDoctors() {
             key={d._id}
             className="flex h-full flex-col rounded-xl border p-5"
           >
-            <h3 className="font-semibold">{d.name}</h3>
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="font-semibold">{d.name}</h3>
+              <WishlistButton doctorId={d._id} />
+            </div>
             <p className="text-teal-600">{d.department}</p>
             <p className="text-sm">
               {d.location} · ★ {d.rating}

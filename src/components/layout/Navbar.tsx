@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { HeartPulse, Menu, X } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/authClient";
+import ThemeToggle from "@/components/shared/ThemeToggle";
 
 const links = [
   { href: "/", label: "Home" },
@@ -61,6 +62,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           {isPending ? null : user ? (
             <div className="relative">
               <button

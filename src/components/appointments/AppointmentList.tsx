@@ -12,6 +12,9 @@ type Item = {
   status: string;
   paymentStatus: string;
   transactionId?: string;
+  rating?: number;
+  prescription?: string;
+  notes?: string;
 };
 
 export default function AppointmentList() {
@@ -35,6 +38,14 @@ export default function AppointmentList() {
   const cancel = (id: string) =>
     api
       .patch(`/api/appointments/${id}/cancel`)
+      .then((r) => {
+        toast.success(r.data.message);
+        load();
+      })
+      .catch(fail);
+  const rate = (id: string, rating: string) =>
+    api
+      .patch(`/api/appointments/${id}/rate`, { rating: Number(rating) })
       .then((r) => {
         toast.success(r.data.message);
         load();
@@ -70,6 +81,29 @@ export default function AppointmentList() {
                 Cancel
               </button>
             </div>
+          )}
+          {a.prescription && (
+            <div className="w-full rounded bg-teal-50 p-3 text-sm text-black">
+              <p className="font-medium">Prescription</p>
+              <p className="whitespace-pre-wrap">{a.prescription}</p>
+              {a.notes && <p className="mt-1">Notes: {a.notes}</p>}
+            </div>
+          )}
+          {a.status === "completed" && !a.rating && (
+            <select
+              defaultValue=""
+              onChange={(e) => rate(a._id, e.target.value)}
+              className="rounded border bg-transparent p-2"
+            >
+              <option value="" disabled>
+                Rate this visit
+              </option>
+              {[5, 4, 3, 2, 1].map((n) => (
+                <option key={n} value={n}>
+                  {n} stars
+                </option>
+              ))}
+            </select>
           )}
         </li>
       ))}

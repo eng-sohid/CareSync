@@ -92,9 +92,20 @@ export default function Navbar() {
                   >
                     Dashboard
                   </Link>
-                  <Link href="/appointments" onClick={close} className="p-2">
-                    {role === "operator" ? "Schedule Queue" : "My Appointments"}
-                  </Link>
+                  {role === "operator" && (
+                    <Link
+                      href="/dashboard/operator"
+                      onClick={close}
+                      className="p-2"
+                    >
+                      Schedule Queue
+                    </Link>
+                  )}
+                  {role === "patient" && (
+                    <Link href="/appointments" onClick={close} className="p-2">
+                      My Appointments
+                    </Link>
+                  )}
                   <Link href="/profile" onClick={close} className="p-2">
                     Profile Settings
                   </Link>

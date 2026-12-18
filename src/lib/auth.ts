@@ -16,6 +16,8 @@ export const auth = betterAuth({
   user: {
     additionalFields: {
       role: { type: "string", defaultValue: "patient", input: true },
+      phone: { type: "string", required: false, input: true },
+      bio: { type: "string", required: false, input: true },
     },
   },
   databaseHooks: {
@@ -34,6 +36,11 @@ export const auth = betterAuth({
   // password-এ বড় ও ছোট হাতের অক্ষর আছে কিনা
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/update-user" && ctx.body && "role" in ctx.body) {
+        throw new APIError("BAD_REQUEST", {
+          message: "Role cannot be changed",
+        });
+      }
       if (ctx.path !== "/sign-up/email") return;
       const p: string = ctx.body?.password ?? "";
       if (!/[a-z]/.test(p) || !/[A-Z]/.test(p)) {

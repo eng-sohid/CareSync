@@ -1,38 +1,20 @@
-"use client";
-import { useState } from "react";
-
-const reviews = [
-  {
-    name: "Rafiq, Dhaka",
-    text: "Booking a cardiologist took only a few minutes.",
-  },
-  {
-    name: "Sumaiya, Sylhet",
-    text: "The online consultation saved me a long trip.",
-  },
-  { name: "Arif, Khulna", text: "Fees were clear before I paid." },
+const metrics = [
+  { value: "10,000+", label: "Consultations completed" },
+  { value: "98.4%", label: "Patient satisfaction" },
+  { value: "5 cities", label: "Dhaka, Chattogram, Sylhet, Rajshahi, Khulna" },
 ];
 
 export default function TrustMetrics() {
-  const [i, setI] = useState(0);
-  const move = (n: number) => setI((i + n + reviews.length) % reviews.length);
-
   return (
-    <section className="mx-auto max-w-3xl p-6 text-center">
-      <div className="mb-8 flex justify-center gap-12 text-2xl font-bold text-teal-600">
-        <p>10,000+ Consultations</p>
-        <p>98.4% Satisfaction</p>
-      </div>
-      <blockquote className="text-lg">{reviews[i].text}</blockquote>
-      <p className="mt-2 opacity-70">{reviews[i].name}</p>
-      <div className="mt-4 flex justify-center gap-3">
-        <button onClick={() => move(-1)} className="rounded border px-4 py-1">
-          Previous
-        </button>
-        <button onClick={() => move(1)} className="rounded border px-4 py-1">
-          Next
-        </button>
-      </div>
+    <section className="mt-8 bg-[#0c1c2c] text-white">
+      <dl className="mx-auto grid max-w-7xl gap-8 px-6 py-12 sm:grid-cols-3">
+        {metrics.map((m) => (
+          <div key={m.label}>
+            <dd className="font-display text-4xl font-bold">{m.value}</dd>
+            <dt className="mt-1 text-[#b8c9d6]">{m.label}</dt>
+          </div>
+        ))}
+      </dl>
     </section>
   );
 }

@@ -1,10 +1,20 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { HeartPulse, Menu, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  CalendarCheck,
+  ChevronDown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Sparkles,
+  UserCog,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/authClient";
+import Logo from "@/components/shared/Logo";
 import ThemeToggle from "@/components/shared/ThemeToggle";
 
 const links = [
@@ -15,11 +25,22 @@ const links = [
   { href: "/ai-assistant", label: "AI Health Assistant" },
 ];
 
+const roleStyle: Record<string, string> = {
+  patient: "bg-ortho-soft text-ortho",
+  operator: "bg-general-soft text-general",
+  admin: "bg-neuro-soft text-neuro",
+};
+
+const item =
+  "flex items-center gap-2.5 rounded-field px-3 py-2 text-left hover:bg-brand-soft";
+
 export default function Navbar() {
   const router = useRouter();
+  const pathname = usePathname();
   const { data: session, isPending } = authClient.useSession();
   const [menu, setMenu] = useState(false);
   const [drop, setDrop] = useState(false);
+  const dropRef = useRef<HTMLDivElement>(null);
   const user = session?.user;
   const role = user?.role ?? "patient";
   const close = () => {
@@ -27,121 +48,178 @@ export default function Navbar() {
     setDrop(false);
   };
 
+  useEffect(() => {
+    if (!drop) return;
+    const onClick = (e: MouseEvent) => {
+      if (!dropRef.current?.contains(e.target as Node)) setDrop(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDrop(false);
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [drop]);
+
   async function logout() {
     const { error } = await authClient.signOut();
-    if (error) return void toast.error("Logout failed");
+    if (error) return void toast.error("Logout failed. Please try again.");
     close();
-    toast.success("Logged out");
+    toast.success("You are logged out");
     router.push("/");
   }
 
+  const linkClass = (href: string) =>
+    `flex items-center gap-1.5 rounded-field px-3 py-2 font-medium hover:bg-brand-soft ${
+      pathname === href ? "text-brand" : "text-ink"
+    }`;
+
+  const navLinks = links.map((l) => (
+    <Link
+      key={l.href}
+      href={l.href}
+      onClick={close}
+      aria-current={pathname === l.href ? "page" : undefined}
+      className={linkClass(l.href)}
+    >
+      {l.href === "/ai-assistant" && (
+        <Sparkles size={16} className="text-neuro" />
+      )}
+      {l.label}
+    </Link>
+  ));
+
   return (
-    <header className="sticky top-0 z-50 border-b bg-background">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4 p-4">
-        <Link
-          href="/"
-          onClick={close}
-          className="flex items-center gap-2 text-xl font-bold text-teal-600"
-        >
-          <HeartPulse /> CareSync
-        </Link>
+    <header className="sticky top-0 z-50 border-b border-line bg-surface/90 backdrop-blur">
+      <nav className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <Logo onClick={close} />
 
-        <div
-          className={`${menu ? "flex" : "hidden"} absolute left-0 top-full w-full flex-col gap-4 border-b bg-background p-4 lg:static lg:flex lg:w-auto lg:flex-row lg:border-0 lg:p-0`}
-        >
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              onClick={close}
-              className="hover:text-teal-600"
-            >
-              {l.label}
-            </Link>
-          ))}
-        </div>
+        <div className="hidden items-center gap-1 lg:flex">{navLinks}</div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <ThemeToggle />
-          {isPending ? null : user ? (
-            <div className="relative">
+          {isPending ? (
+            <span className="h-9 w-24 animate-pulse rounded-full bg-line" />
+          ) : user ? (
+            <div className="relative" ref={dropRef}>
               <button
                 onClick={() => setDrop(!drop)}
-                className="flex items-center gap-2"
+                aria-expanded={drop}
+                aria-haspopup="menu"
+                className="flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3 hover:border-brand"
               >
                 {user.image ? (
                   <img
                     src={user.image}
-                    alt={user.name}
-                    className="h-9 w-9 rounded-full object-cover"
+                    alt=""
+                    className="h-8 w-8 rounded-full object-cover"
                   />
                 ) : (
-                  <span className="grid h-9 w-9 place-items-center rounded-full bg-teal-600 text-white">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-brand font-semibold text-on-brand">
                     {user.name.charAt(0)}
                   </span>
                 )}
-                <span className="hidden sm:block">{user.name}</span>
-                <span className="rounded-full bg-teal-100 px-2 text-xs capitalize text-teal-800">
+                <span className="hidden max-w-32 truncate font-medium sm:block">
+                  {user.name}
+                </span>
+                <span
+                  className={`hidden rounded-full px-2 py-0.5 text-xs font-semibold capitalize sm:block ${roleStyle[role] ?? roleStyle.patient}`}
+                >
                   {role}
                 </span>
+                <ChevronDown size={16} className="text-muted" />
               </button>
+
               {drop && (
-                <div className="absolute right-0 mt-2 flex w-48 flex-col rounded-lg border bg-background p-2 shadow-lg">
+                <div
+                  role="menu"
+                  className="absolute right-0 mt-2 w-60 rounded-card border border-line bg-surface p-2 shadow-lg"
+                >
+                  <div className="mb-1 border-b border-line px-3 pb-2 pt-1">
+                    <p className="truncate font-semibold">{user.name}</p>
+                    <p className="truncate text-sm text-muted">{user.email}</p>
+                    <span
+                      className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${roleStyle[role] ?? roleStyle.patient}`}
+                    >
+                      {role}
+                    </span>
+                  </div>
                   <Link
                     href={`/dashboard/${role}`}
                     onClick={close}
-                    className="p-2"
+                    className={item}
                   >
-                    Dashboard
+                    <LayoutDashboard size={18} /> Dashboard
                   </Link>
                   {role === "operator" && (
                     <Link
                       href="/dashboard/operator"
                       onClick={close}
-                      className="p-2"
+                      className={item}
                     >
-                      Schedule Queue
+                      <CalendarCheck size={18} /> Schedule queue
                     </Link>
                   )}
                   {role === "patient" && (
-                    <Link href="/appointments" onClick={close} className="p-2">
-                      My Appointments
+                    <Link href="/appointments" onClick={close} className={item}>
+                      <CalendarCheck size={18} /> My appointments
                     </Link>
                   )}
-                  <Link href="/profile" onClick={close} className="p-2">
-                    Profile Settings
+                  <Link href="/profile" onClick={close} className={item}>
+                    <UserCog size={18} /> Profile settings
                   </Link>
                   <button
                     onClick={logout}
-                    className="p-2 text-left text-red-600"
+                    className={`${item} w-full text-cardio`}
                   >
-                    Logout
+                    <LogOut size={18} /> Log out
                   </button>
                 </div>
               )}
             </div>
           ) : (
             <>
-              <Link href="/signin" className="font-medium">
+              <Link
+                href="/signin"
+                className="btn btn-outline hidden sm:inline-flex"
+              >
                 Login
               </Link>
-              <Link
-                href="/signup"
-                className="rounded-lg bg-teal-600 px-4 py-2 text-white"
-              >
+              <Link href="/signup" className="btn btn-primary">
                 Register
               </Link>
             </>
           )}
           <button
             onClick={() => setMenu(!menu)}
-            className="lg:hidden"
-            aria-label="Toggle menu"
+            aria-label={menu ? "Close menu" : "Open menu"}
+            aria-expanded={menu}
+            className="grid h-9 w-9 place-items-center rounded-field border border-line bg-surface lg:hidden"
           >
-            {menu ? <X /> : <Menu />}
+            {menu ? <X size={18} /> : <Menu size={18} />}
           </button>
         </div>
       </nav>
+
+      {menu && (
+        <div className="border-t border-line bg-surface lg:hidden">
+          <div className="mx-auto flex max-w-7xl flex-col gap-1 p-3">
+            {navLinks}
+            {!user && !isPending && (
+              <Link
+                href="/signin"
+                onClick={close}
+                className="btn btn-outline mt-2 sm:hidden"
+              >
+                Login
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 }

@@ -1,20 +1,13 @@
-import Link from "next/link";
-import WishlistButton from "@/components/doctors/WishlistButton";
-
-type Doctor = {
-  _id: string;
-  name: string;
-  department: string;
-  location: string;
-  fee: number;
-  rating: number;
-};
+import DoctorCard, { type Doctor } from "@/components/doctors/DoctorCard";
+import SectionHeading from "@/components/shared/SectionHeading";
 
 async function getDoctors(): Promise<Doctor[]> {
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/doctors/featured`,
-      { cache: "no-store" },
+      {
+        cache: "no-store",
+      },
     );
     return res.ok ? res.json() : [];
   } catch {
@@ -25,33 +18,24 @@ async function getDoctors(): Promise<Doctor[]> {
 export default async function FeaturedDoctors() {
   const doctors = await getDoctors();
   return (
-    <section className="mx-auto max-w-7xl p-6">
-      <h2 className="mb-6 text-2xl font-bold">Featured Specialists</h2>
-      {doctors.length === 0 && <p>No doctors available right now.</p>}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {doctors.map((d) => (
-          <div
-            key={d._id}
-            className="flex h-full flex-col rounded-xl border p-5"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <h3 className="font-semibold">{d.name}</h3>
-              <WishlistButton doctorId={d._id} />
-            </div>
-            <p className="text-teal-600">{d.department}</p>
-            <p className="text-sm">
-              {d.location} · ★ {d.rating}
-            </p>
-            <p className="my-3 font-medium">৳{d.fee}</p>
-            <Link
-              href={`/booking?doctor=${d._id}`}
-              className="mt-auto rounded-lg bg-teal-600 p-2 text-center text-white"
-            >
-              Book Now
-            </Link>
-          </div>
-        ))}
-      </div>
+    <section className="mx-auto max-w-7xl px-6 py-12">
+      <SectionHeading
+        title="Top-rated specialists"
+        description="Verified doctors with the best patient ratings."
+        href="/doctors"
+        linkLabel="See all specialists"
+      />
+      {doctors.length === 0 ? (
+        <p className="card p-6 text-muted">
+          No verified doctors are listed yet. Please check back soon.
+        </p>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {doctors.map((d) => (
+            <DoctorCard key={d._id} d={d} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

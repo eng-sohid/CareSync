@@ -87,6 +87,14 @@
 }
 
 @layer base {
+  @layer base {
+    *,
+    ::before,
+    ::after {
+      border-color: var(--line);
+    }
+    /* এর নিচে আগের body, h1, :focus-visible যেমন আছে তেমন থাকবে */
+  }
   body {
     background: var(--paper);
     color: var(--ink);

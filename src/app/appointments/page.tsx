@@ -15,10 +15,16 @@ export default function Page() {
   }, [role, router]);
 
   if (isPending || !isPatient)
-    return <p className="p-10 text-center">Loading...</p>;
+    return (
+      <div className="mx-auto h-40 max-w-3xl animate-pulse rounded-card bg-line" />
+    );
+
   return (
-    <section className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-6 text-2xl font-bold">My Appointments</h1>
+    <section className="mx-auto max-w-3xl px-6 py-10">
+      <h1 className="text-4xl font-bold">My appointments</h1>
+      <p className="mb-8 mt-2 text-muted">
+        Pay to confirm a pending visit, and find your prescriptions here.
+      </p>
       <AppointmentList />
     </section>
   );

@@ -1,26 +1,22 @@
 import Link from "next/link";
-
-const list = [
-  "Cardiology",
-  "Neurology",
-  "Pediatrics",
-  "Dermatology",
-  "Orthopedics",
-  "General Medicine",
-];
+import { departments } from "@/lib/departments";
+import SectionHeading from "@/components/shared/SectionHeading";
 
 export default function Departments() {
   return (
-    <section className="mx-auto max-w-7xl p-6">
-      <h2 className="mb-6 text-2xl font-bold">Browse by Department</h2>
+    <section className="mx-auto max-w-7xl px-6 py-12">
+      <SectionHeading
+        title="Browse by department"
+        description="Pick a specialty to see verified doctors and open slots."
+      />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-        {list.map((d) => (
+        {departments.map((d) => (
           <Link
-            key={d}
-            href={`/doctors?department=${encodeURIComponent(d)}`}
-            className="rounded-xl border p-6 text-center font-medium hover:border-teal-600"
+            key={d.name}
+            href={`/doctors?department=${encodeURIComponent(d.name)}`}
+            className={`rounded-card p-6 font-display text-lg font-semibold transition-shadow hover:shadow-md ${d.chip}`}
           >
-            {d}
+            {d.name}
           </Link>
         ))}
       </div>

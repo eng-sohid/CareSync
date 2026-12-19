@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { api } from "@/lib/axios";
+import { dayLabel, t12 } from "@/lib/format";
 
 type Payment = {
   _id: string;
@@ -43,42 +46,72 @@ async function downloadReceipt(p: Payment) {
 }
 
 export default function PaymentHistory() {
-  const [items, setItems] = useState<Payment[]>([]);
+  const [items, setItems] = useState<Payment[] | null>(null);
 
   useEffect(() => {
     api
       .get("/api/payments/mine")
       .then((r) => setItems(r.data))
-      .catch(() => toast.error("Could not load payments"));
+      .catch(() => {
+        setItems([]);
+        toast.error("Could not load your payments");
+      });
   }, []);
 
-  if (!items.length) return <p>No payments yet.</p>;
+  if (items === null)
+    return (
+      <div className="space-y-3">
+        {[0, 1].map((i) => (
+          <div key={i} className="h-24 animate-pulse rounded-card bg-line" />
+        ))}
+      </div>
+    );
+
+  if (!items.length)
+    return (
+      <div className="card p-8">
+        <h2 className="text-xl font-semibold">No payments yet</h2>
+        <p className="mt-2 text-muted">
+          Receipts appear here after you pay for a visit.
+        </p>
+        <Link
+          href="/dashboard/patient?tab=appointments"
+          className="btn btn-primary mt-5"
+        >
+          Go to appointments
+        </Link>
+      </div>
+    );
+
   return (
     <ul className="space-y-3">
       {items.map((p) => (
         <li
           key={p._id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+          className="card flex flex-wrap items-center justify-between gap-4 p-5"
         >
           <div>
-            <p className="font-semibold">{p.doctorName}</p>
-            <p>
-              {p.date} · {p.startTime} · ৳{p.amount}
+            <p className="text-lg font-semibold">{p.doctorName}</p>
+            <p className="text-muted">
+              {dayLabel(p.date)}, {t12(p.startTime)}
             </p>
-            <p className="text-sm">
-              Paid on {new Date(p.paidAt).toLocaleDateString()} · {p.tranId}
+            <p className="mt-1 text-sm text-muted">
+              Paid {new Date(p.paidAt).toLocaleDateString("en-GB")} · {p.tranId}
             </p>
           </div>
-          <button
-            onClick={() =>
-              downloadReceipt(p).catch(() =>
-                toast.error("Could not create receipt"),
-              )
-            }
-            className="rounded bg-teal-600 px-4 py-2 text-white"
-          >
-            Download receipt
-          </button>
+          <div className="flex items-center gap-4">
+            <p className="font-display text-xl font-bold">৳{p.amount}</p>
+            <button
+              onClick={() =>
+                downloadReceipt(p).catch(() =>
+                  toast.error("Could not create the receipt"),
+                )
+              }
+              className="btn btn-outline"
+            >
+              <Download size={16} /> Receipt
+            </button>
+          </div>
         </li>
       ))}
     </ul>

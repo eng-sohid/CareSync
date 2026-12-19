@@ -1,29 +1,52 @@
 "use client";
-import { useState } from "react";
-import ScheduleManager from "@/components/operator/ScheduleManager";
-import PatientQueue from "@/components/operator/PatientQueue";
+import { Suspense } from "react";
+import { CalendarClock, TrendingUp, Users } from "lucide-react";
+import DashboardShell, {
+  type DashboardTab,
+} from "@/components/dashboard/DashboardShell";
+import ProfileStatus from "@/components/operator/ProfileStatus";
 import EarningsChart from "@/components/operator/EarningsChart";
+import PatientQueue from "@/components/operator/PatientQueue";
+import ScheduleManager from "@/components/operator/ScheduleManager";
 
-const tabs = ["Schedule", "Patients", "Earnings"];
+const tabs: DashboardTab[] = [
+  {
+    id: "overview",
+    label: "Overview",
+    description: "Your earnings, visits and patient ratings.",
+    icon: TrendingUp,
+    render: () => (
+      <>
+        <ProfileStatus />
+        <EarningsChart />
+      </>
+    ),
+  },
+  {
+    id: "patients",
+    label: "Patients",
+    description: "Run your queue, update progress and issue prescriptions.",
+    icon: Users,
+    render: () => <PatientQueue />,
+  },
+  {
+    id: "schedule",
+    label: "Schedule",
+    description:
+      "Keep your profile current and manage your consultation times.",
+    icon: CalendarClock,
+    render: () => <ScheduleManager />,
+  },
+];
 
 export default function Page() {
-  const [tab, setTab] = useState("Schedule");
   return (
-    <section className="mx-auto max-w-4xl p-6">
-      <div className="mb-6 flex gap-2">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`rounded-lg px-4 py-2 ${tab === t ? "bg-teal-600 text-white" : "border"}`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-      {tab === "Schedule" && <ScheduleManager />}
-      {tab === "Patients" && <PatientQueue />}
-      {tab === "Earnings" && <EarningsChart />}
-    </section>
+    <Suspense
+      fallback={
+        <div className="mx-auto my-8 h-64 max-w-7xl animate-pulse rounded-card bg-line" />
+      }
+    >
+      <DashboardShell role="operator" tabs={tabs} />
+    </Suspense>
   );
 }

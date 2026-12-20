@@ -6,12 +6,16 @@ export default function BookingSummary({
   slot,
   canBook,
   submitting,
+  symptoms,
+  onSymptoms,
   onBook,
 }: {
   doctorName?: string;
   slot?: Slot;
   canBook: boolean;
   submitting: boolean;
+  symptoms: string;
+  onSymptoms: (v: string) => void;
   onBook: () => void;
 }) {
   return (
@@ -45,6 +49,26 @@ export default function BookingSummary({
           Pick a time on the left to see your booking details.
         </p>
       )}
+
+      <div>
+        <label htmlFor="symptoms" className="mb-1.5 block font-medium">
+          What brings you in?{" "}
+          <span className="font-normal text-muted">(optional)</span>
+        </label>
+        <textarea
+          id="symptoms"
+          rows={4}
+          maxLength={500}
+          value={symptoms}
+          onChange={(e) => onSymptoms(e.target.value)}
+          disabled={!canBook}
+          placeholder="Describe your symptoms and how long you have had them"
+          className="field"
+        />
+        <p className="mt-1 text-sm text-muted">
+          Your doctor sees this before the visit. {symptoms.length}/500
+        </p>
+      </div>
 
       {!canBook && (
         <p className="rounded-field bg-peds-soft p-3 text-sm text-peds">

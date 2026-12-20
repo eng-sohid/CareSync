@@ -4,9 +4,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/axios";
 import { dayLabel, t12 } from "@/lib/format";
 import { departments } from "@/lib/departments";
-import type { AxiosError } from "axios";
-
-type ApiError = AxiosError<{ message?: string }>;
+import { uploadImage } from "@/lib/imgbb";
 
 type Slot = {
   _id: string;
@@ -23,6 +21,8 @@ type Profile = {
   clinic: string;
   fee: number;
   verified: boolean;
+  licenseNumber: string;
+  licenseUrl: string;
 } | null;
 
 const locations = ["Dhaka", "Chattogram", "Sylhet", "Rajshahi", "Khulna"];
@@ -40,6 +40,7 @@ export default function ScheduleManager() {
   const [profile, setProfile] = useState<Profile | undefined>(undefined);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [confirmId, setConfirmId] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Dhaka",
   });
@@ -61,23 +62,48 @@ export default function ScheduleManager() {
     loadAll();
   }, []);
 
-  async function send(
-    e: FormEvent<HTMLFormElement>,
-    url: string,
-    reset = false,
-  ) {
+  async function saveProfile(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const file = f.get("license") as File;
+    setSavingProfile(true);
+    try {
+      let licenseUrl = profile?.licenseUrl ?? "";
+      if (file && file.size > 0) licenseUrl = await uploadImage(file);
+      if (!licenseUrl) throw new Error("Please upload a photo of your license");
+      const { data } = await api.post("/api/operator/profile", {
+        department: f.get("department"),
+        location: f.get("location"),
+        clinic: f.get("clinic"),
+        fee: f.get("fee"),
+        licenseNumber: f.get("licenseNumber"),
+        licenseUrl,
+      });
+      toast.success(data.message);
+      loadAll();
+    } catch (err: any) {
+      toast.error(
+        err.response?.data?.message ??
+          err.message ??
+          "Could not save your profile",
+      );
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function addSlot(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
     const body = Object.fromEntries(new FormData(form));
     try {
-      const { data } = await api.post(url, body);
+      const { data } = await api.post("/api/slots", body);
       toast.success(data.message);
-      if (reset) form.reset();
+      form.reset();
       loadAll();
-    } catch (err) {
-      const error = err as ApiError;
+    } catch (err: any) {
       toast.error(
-        error.response?.data?.message ??
+        err.response?.data?.message ??
           "Something went wrong. Please try again.",
       );
     }
@@ -89,11 +115,8 @@ export default function ScheduleManager() {
       toast.success("Slot removed");
       setConfirmId("");
       loadAll();
-    } catch (err) {
-      const error = err as ApiError;
-      toast.error(
-        error.response?.data?.message ?? "Could not remove this slot",
-      );
+    } catch (err: any) {
+      toast.error(err.response?.data?.message ?? "Could not remove this slot");
     }
   }
 
@@ -118,7 +141,7 @@ export default function ScheduleManager() {
         </div>
         <form
           key={`p-${formKey}`}
-          onSubmit={(e) => send(e, "/api/operator/profile")}
+          onSubmit={saveProfile}
           className="grid gap-4 sm:grid-cols-2"
         >
           <Field label="Department">
@@ -161,8 +184,47 @@ export default function ScheduleManager() {
               className="field"
             />
           </Field>
+          <Field label="Medical registration number (BMDC)">
+            <input
+              name="licenseNumber"
+              required
+              defaultValue={profile?.licenseNumber}
+              className="field"
+            />
+          </Field>
+          <div>
+            <label htmlFor="license" className="mb-1.5 block font-medium">
+              Photo of your license
+            </label>
+            <input
+              id="license"
+              name="license"
+              type="file"
+              accept="image/*"
+              required={!profile?.licenseUrl}
+              className="field file:mr-3 file:rounded-field file:border-0 file:bg-brand-soft file:px-3 file:py-1 file:text-brand"
+            />
+            {profile?.licenseUrl && (
+              <p className="mt-1 text-sm">
+                <a
+                  href={profile.licenseUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-brand hover:underline"
+                >
+                  View submitted document
+                </a>
+              </p>
+            )}
+          </div>
+          <p className="text-sm text-muted sm:col-span-2">
+            An admin reviews your license before patients can find you. Changing
+            your license sends your profile for review again.
+          </p>
           <div className="sm:col-span-2">
-            <button className="btn btn-primary">Save profile</button>
+            <button disabled={savingProfile} className="btn btn-primary">
+              {savingProfile ? "Saving..." : "Save profile"}
+            </button>
           </div>
         </form>
       </section>
@@ -171,7 +233,7 @@ export default function ScheduleManager() {
         <h2 className="mb-4 text-xl font-semibold">Add a slot</h2>
         <form
           key={`s-${formKey}`}
-          onSubmit={(e) => send(e, "/api/slots", true)}
+          onSubmit={addSlot}
           className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
         >
           <Field label="Date">

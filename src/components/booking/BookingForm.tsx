@@ -24,6 +24,7 @@ export default function BookingForm({ doctorId }: { doctorId: string }) {
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [selectedId, setSelectedId] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [symptoms, setSymptoms] = useState("");
 
   const loadSlots = () =>
     api
@@ -47,7 +48,7 @@ export default function BookingForm({ doctorId }: { doctorId: string }) {
     if (!selectedId) return;
     setSubmitting(true);
     try {
-      await api.post("/api/appointments", { slotId: selectedId });
+      await api.post("/api/appointments", { slotId: selectedId, symptoms });
       toast.success("Appointment requested. Pay to confirm it.");
       router.push("/appointments");
     } catch (err: unknown) {
@@ -155,6 +156,8 @@ export default function BookingForm({ doctorId }: { doctorId: string }) {
           slot={slot}
           canBook={canBook}
           submitting={submitting}
+          symptoms={symptoms}
+          onSymptoms={setSymptoms}
           onBook={book}
         />
       </aside>

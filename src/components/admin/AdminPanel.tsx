@@ -14,6 +14,9 @@ type DoctorRow = {
   department: string;
   location: string;
   verified: boolean;
+  userId?: string;
+  licenseNumber?: string;
+  licenseUrl?: string;
 };
 type UserRow = { _id: string; name: string; email: string; role?: string };
 type PaymentRow = {
@@ -146,6 +149,27 @@ export default function AdminPanel({ view }: { view: AdminView }) {
       },
       { header: "City", cell: (d) => d.location },
       {
+        header: "License",
+        cell: (d) =>
+          d.licenseUrl ? (
+            <div>
+              <p className="text-sm">{d.licenseNumber}</p>
+              <a
+                href={d.licenseUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-brand hover:underline"
+              >
+                View document
+              </a>
+            </div>
+          ) : (
+            <span className="text-muted">
+              {d.userId ? "Not submitted" : "Demo profile"}
+            </span>
+          ),
+      },
+      {
         header: "Status",
         cell: (d) => (
           <span
@@ -166,6 +190,7 @@ export default function AdminPanel({ view }: { view: AdminView }) {
             onClick={() =>
               update(`/api/admin/doctors/${d._id}`, { verified: !d.verified })
             }
+            disabled={!d.verified && !!d.userId && !d.licenseUrl}
             className={
               d.verified ? "btn btn-outline text-cardio" : "btn btn-primary"
             }

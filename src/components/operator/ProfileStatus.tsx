@@ -12,7 +12,13 @@ export default function ProfileStatus() {
     api
       .get("/api/operator/profile")
       .then((r) =>
-        setState(!r.data ? "none" : r.data.verified ? "verified" : "pending"),
+        setState(
+          !r.data || !r.data.licenseUrl
+            ? "none"
+            : r.data.verified
+              ? "verified"
+              : "pending",
+        ),
       )
       .catch(() => setState("verified"));
   }, []);
@@ -26,8 +32,8 @@ export default function ProfileStatus() {
             Complete your profile to start receiving patients
           </p>
           <p className="mt-1">
-            Add your department, city, clinic and fee. An admin will then review
-            it.
+            Add your department, city, clinic, fee and medical license. An admin
+            will then review it.
           </p>
           <Link
             href="/dashboard/operator?tab=schedule"

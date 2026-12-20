@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
-import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import { api } from "@/lib/axios";
 import { dayLabel, t12 } from "@/lib/format";
@@ -8,11 +7,22 @@ import StatusBadge from "@/components/shared/StatusBadge";
 
 type Item = {
   _id: string;
+  patientId: string;
   patientName: string;
   date: string;
   startTime: string;
   mode?: string;
   status: string;
+  symptoms?: string;
+  attendance?: "present" | "absent";
+  prescription?: string;
+  notes?: string;
+};
+type Visit = {
+  _id: string;
+  date: string;
+  startTime: string;
+  symptoms?: string;
   prescription?: string;
   notes?: string;
 };
@@ -35,14 +45,19 @@ const groups = [
 export default function PatientQueue() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [open, setOpen] = useState("");
+  const [historyOpen, setHistoryOpen] = useState("");
+  const [history, setHistory] = useState<Record<string, Visit[]>>({});
 
-  const fail = (e: unknown) =>
+  const fail = (e: unknown) => {
+    const response =
+      typeof e === "object" && e !== null && "response" in e
+        ? (e as { response?: { data?: { message?: string } } }).response
+        : undefined;
+
     toast.error(
-      isAxiosError<{ message?: string }>(e)
-        ? (e.response?.data?.message ??
-            "Something went wrong. Please try again.")
-        : "Something went wrong. Please try again.",
+      response?.data?.message ?? "Something went wrong. Please try again.",
     );
+  };
   const load = () =>
     api
       .get("/api/operator/appointments")
@@ -63,6 +78,30 @@ export default function PatientQueue() {
         load();
       })
       .catch(fail);
+
+  const mark = (id: string, attendance: "present" | "absent") =>
+    api
+      .patch(`/api/operator/appointments/${id}/attendance`, { attendance })
+      .then((r) => {
+        toast.success(r.data.message);
+        load();
+      })
+      .catch(fail);
+
+  async function toggleHistory(a: Item) {
+    if (historyOpen === a._id) return setHistoryOpen("");
+    setHistoryOpen(a._id);
+    if (history[a.patientId]) return;
+    try {
+      const { data } = await api.get(
+        `/api/operator/patients/${a.patientId}/history`,
+      );
+      setHistory((h) => ({ ...h, [a.patientId]: data }));
+    } catch (err) {
+      fail(err);
+      setHistoryOpen("");
+    }
+  }
 
   async function save(e: FormEvent<HTMLFormElement>, id: string) {
     e.preventDefault();
@@ -129,12 +168,25 @@ export default function PatientQueue() {
                       <StatusBadge status={a.status} />
                     </div>
 
+                    {a.symptoms ? (
+                      <div className="mt-3 rounded-field bg-peds-soft p-3 text-peds">
+                        <p className="font-semibold">
+                          Symptoms shared by the patient
+                        </p>
+                        <p className="whitespace-pre-wrap">{a.symptoms}</p>
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm text-muted">
+                        The patient did not share any symptoms.
+                      </p>
+                    )}
+
                     {a.status === "pending" ? (
                       <p className="mt-3 text-sm text-muted">
                         This visit is confirmed once the patient pays.
                       </p>
                     ) : (
-                      <div className="mt-4 flex flex-wrap gap-3">
+                      <div className="mt-4 flex flex-wrap items-center gap-3">
                         {nextStep[a.status] && (
                           <button
                             onClick={() =>
@@ -153,8 +205,78 @@ export default function PatientQueue() {
                             ? "Edit prescription"
                             : "Write prescription"}
                         </button>
+                        <div
+                          role="group"
+                          aria-label="Attendance"
+                          className="flex overflow-hidden rounded-field border border-line"
+                        >
+                          {(["present", "absent"] as const).map((v) => (
+                            <button
+                              key={v}
+                              onClick={() => mark(a._id, v)}
+                              aria-pressed={a.attendance === v}
+                              className={`px-3 py-2 text-sm font-medium capitalize ${
+                                a.attendance === v
+                                  ? v === "present"
+                                    ? "bg-general-soft text-general"
+                                    : "bg-cardio-soft text-cardio"
+                                  : "bg-surface hover:bg-line"
+                              }`}
+                            >
+                              {v}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     )}
+
+                    <div className="mt-3">
+                      <button
+                        onClick={() => toggleHistory(a)}
+                        aria-expanded={historyOpen === a._id}
+                        className="font-medium text-brand hover:underline"
+                      >
+                        {historyOpen === a._id
+                          ? "Hide medical history"
+                          : "Show medical history"}
+                      </button>
+                      {historyOpen === a._id && (
+                        <div className="mt-2 rounded-field border border-line p-3">
+                          {!history[a.patientId] ? (
+                            <p className="text-muted">Loading...</p>
+                          ) : history[a.patientId].length === 0 ? (
+                            <p className="text-muted">
+                              No earlier completed visits with you.
+                            </p>
+                          ) : (
+                            <ul className="space-y-3">
+                              {history[a.patientId].map((v) => (
+                                <li key={v._id}>
+                                  <p className="font-medium">
+                                    {dayLabel(v.date)}, {t12(v.startTime)}
+                                  </p>
+                                  {v.symptoms && (
+                                    <p className="text-sm text-muted">
+                                      Symptoms: {v.symptoms}
+                                    </p>
+                                  )}
+                                  {v.prescription && (
+                                    <p className="whitespace-pre-wrap text-sm">
+                                      Prescription: {v.prescription}
+                                    </p>
+                                  )}
+                                  {v.notes && (
+                                    <p className="text-sm text-muted">
+                                      Notes: {v.notes}
+                                    </p>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
                     {a.prescription && open !== a._id && (
                       <div className="mt-4 rounded-field bg-brand-soft p-4">

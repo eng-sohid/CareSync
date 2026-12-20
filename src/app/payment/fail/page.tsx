@@ -1,13 +1,22 @@
 import Link from "next/link";
+import ResultCard from "@/components/payment/ResultCard";
 
 export default function Page() {
   return (
-    <div className="p-16 text-center">
-      <h1 className="mb-4 text-2xl font-bold">Payment failed</h1>
-      <p className="mb-4">No money was taken. Please try again.</p>
-      <Link href="/appointments" className="text-teal-600">
-        Back to appointments
-      </Link>
-    </div>
+    <ResultCard
+      tone="error"
+      title="Payment did not go through"
+      actions={
+        <Link
+          href="/dashboard/patient?tab=appointments"
+          className="btn btn-primary"
+        >
+          Try again
+        </Link>
+      }
+    >
+      No money was taken. Your appointment is still pending, so you can pay
+      again from your appointments.
+    </ResultCard>
   );
 }
